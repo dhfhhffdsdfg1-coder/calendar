@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <link rel="manifest" href="./manifest.json">
+        <meta name="theme-color" content="#121212">
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Календарь каторги | Учёба</title>
+        <style>
+            * {
+                margin: 0;
+                padding: 0;
+                box-sizing: border-box;
+            }
+            body {
+                font-family: Arial, Helvetica, sans-serif;
+                background-color: rgb(54, 27, 70);
+                color: #e0e0e0;
+                display: flex;
+                justify-content: center;
+                padding: 20px;
+            }
+            .app-container {
+                width: 100%;
+                max-width: 500px;
+                background-color: #1e1e24;
+                padding: 25px;
+                border-radius: 15px;
+                box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            }
+            h1 {
+                text-align: center;
+                font-size: 1.6rem;
+                margin-bottom: 15px;
+                color: #f1c40f;
+            }
+            .month-nav {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 20px;
+            }
+            .month-nav button {
+                background-color: #333;
+                color: white;
+                border: none;
+                padding: 8px 15px;
+                border-radius: 5px;
+                cursor: pointer;
+                font-size: 1rem;
+            }
+            .month-nav button:hover {
+                background-color: #555;
+            }
+            #month-year {
+                font-size: 1.2rem;
+                font-weight: bold;
+            }
+            .calendar {
+                display: grid;
+                grid-template-columns: repeat(7, 1fr); /* 7 одинаковых колонок */
+                gap: 8px;
+                margin-bottom: 25px;
+            }
+            .weekday {
+                text-align: center;
+                font-size: 0.8rem;
+                color: #888;
+                text-transform: uppercase;
+                padding-bottom: 5px;
+            }
+            .day {
+                background-color: #2b2b36;
+                aspect-ratio: 1 / 1; /* квадратная ячейка */
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                border-radius: 8px;
+                cursor: pointer;
+                font-weight: bold;
+                transition: 0.2s;
+                user-select: none;
+            }
+            .day:hover {
+                transform: translateY(-2px);
+                background-color: #3a3a48;
+            }
+            .day.work {
+                background-color: rgb(134, 34, 34);
+                color: white;
+            }
+            .day.off {
+                background-color: rgb(37, 139, 37);
+                color: white;
+            }
+            .day.empty {
+                visibility: hidden;
+                pointer-events: none;
+            }
+            .qotd-card {
+                background-color: #252532;
+                padding: 20px;
+                border-radius: 10px;
+                border-left: 4px solid #f1c40f;
+            }
+            .qotd-card h2 {
+                font-size: 1.2rem;
+                margin-bottom: 10px;
+                color: #f1c40f;
+            }
+            #question-text {
+                font-size: 1.05rem;
+                line-height: 1.5;
+                margin-bottom: 15px;
+            }
+            #show-answer-btn {
+                background-color: #3498db;
+                color: white;
+                border: none;
+                padding: 10px 15px;
+                border-radius: 5px;
+                cursor: pointer;
+                font-weight: bold;
+            }
+            #show-answer-btn:hover {
+                background-color: #2980b9;
+            }
+            #answer-text {
+                margin-top: 15px;
+                padding-top: 15px;
+                border-top: 1px solid #444;
+                color: #2ecc71;
+                font-weight: bold;
+                display: none;
+            }
+            .earnings-box {
+                background-color: #252532;
+                padding: 15px 20px;
+                border-radius: 10px;
+                margin-bottom: 20px;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                border: 1px solid #333;
+                font-size: 0.95rem;
+            }
+
+            .earnings-box strong {
+                color: #2ecc71; /* Зелёный цвет денег */
+                font-size: 1.1rem;
+                margin-left: 5px;
+            }
+                /* Подсветка сегодняшнего дня */
+            .day.today {
+                outline: 2px solid #f1c40f;
+                outline-offset: -2px;
+                box-shadow: 0 0 12px rgba(241, 196, 15, 0.6);
+                animation: pulseToday 2s infinite;
+            }
+
+    @keyframes pulseToday {
+      0%, 100% { box-shadow: 0 0 8px rgba(241, 196, 15, 0.4); }
+      50% { box-shadow: 0 0 18px rgba(241, 196, 15, 0.9); }
+    }
+        </style>
+    </head>
+    <body>
+
+        <div class="app-container">
+            <h1>Календарь смен📅</h1>
+        <div class="month-nav">
+            <button id="prev-month">←</button>
+            <span id="month-year">Декабрь 2026</span>
+            <button id="next-month">→</button>
+        </div>
+        
+        <div class="calendar" id="calendar-grid"> <!--Сетка календаря-->
+            <div class="weekday">Пн</div>
+            <div class="weekday">Вт</div>
+            <div class="weekday">Ср</div>
+            <div class="weekday">Чт</div>
+            <div class="weekday">Пт</div>
+            <div class="weekday">Сб</div>
+            <div class="weekday">Вс</div>
+        </div>
+            <!-- Блок подсчёта зарплаты -->
+    <div class="earnings-box">
+      <div>Смен в месяце: <strong id="shifts-count">0</strong></div>
+      <div>Заработок: <strong id="earnings-sum">0 ₽</strong></div>
+    </div>
+        
+        <div class="qotd-card">
+            <h2>Вопрос дня!💡</h2>
+            <p id="question-text">Что делает addEventListener('click' function() { ... })?</p>
+            <button id="show-answer-btn">Показать ответ</button>
+            <p id="answer-text">Вешает слушатель события клика на элемент. Когда по нему кликают - выполняется код внутри функции</p>
+        </div>
+    </div>
+
+    <script>
+    // --- 1. БАЗА ВОПРОСОВ ДНЯ ---
+    const questions = [
+      { q: "Что делает addEventListener('click', function() { ... })?", a: "Вешает слушатель события клика на элемент. Когда по нему кликают — выполняется код внутри функции." },
+      { q: "Как найти элемент по id в JavaScript?", a: "document.querySelector('#my-id');" },
+      { q: "В чём разница между let и const?", a: "let можно менять, const — нельзя (константа)." },
+      { q: "Что делает localStorage.setItem('ключ', 'значение')?", a: "Сохраняет данные в память браузера (в виде строки)." },
+      { q: "Как переключить CSS-класс у элемента?", a: "element.classList.toggle('имя-класса');" }
+    ];
+
+    // --- 2. ПЕРЕМЕННЫЕ КАЛЕНДАРЯ ---
+    const monthNames = ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"];
+    const grid = document.getElementById('calendar-grid');
+    const monthYearEl = document.getElementById('month-year');
+    const prevBtn = document.getElementById('prev-month');
+    const nextBtn = document.getElementById('next-month');
+
+    const SHIFT_PAY = 4333.33;
+
+    let currentDate = new Date();
+    let currentYear = currentDate.getFullYear();
+    let currentMonth = currentDate.getMonth();
+
+    // Храним только рабочие смены: { "2026-12-19": "work", ... }
+    let shifts = JSON.parse(localStorage.getItem('calendar-shifts')) || {};
+
+    // --- 3. ОТРИСОВКА КАЛЕНДАРЯ ---
+    function renderCalendar(year, month) {
+      let monthShiftsCount = 0;
+      monthYearEl.textContent = monthNames[month] + " " + year;
+
+      document.querySelectorAll('.day').forEach(el => el.remove());
+
+      // Ключ сегодняшней даты для подсветки (формат YYYY-MM-DD)
+      const today = new Date();
+      const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+
+      const firstDayIndex = (new Date(year, month, 1).getDay() + 6) % 7;
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+      // Пустые клетки до 1-го числа
+      for (let i = 0; i < firstDayIndex; i++) {
+        const empty = document.createElement('div');
+        empty.classList.add('day', 'empty');
+        grid.appendChild(empty);
+      }
+
+      // Дни месяца
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dayEl = document.createElement('div');
+        dayEl.classList.add('day');
+        dayEl.textContent = day;
+
+        const monthStr = String(month + 1).padStart(2, '0');
+        const dayStr = String(day).padStart(2, '0');
+        const dateKey = `${year}-${monthStr}-${dayStr}`;
+
+        // Подсветка сегодняшнего дня
+        if (dateKey === todayKey) {
+          dayEl.classList.add('today');
+        }
+
+        // Если смена отмечена — красим в красный (work)
+        if (shifts[dateKey] === 'work') {
+          dayEl.classList.add('work');
+          monthShiftsCount++;
+        }
+
+        // Клик — переключатель смены
+        dayEl.addEventListener('click', function() {
+          if (shifts[dateKey] === 'work') {
+            delete shifts[dateKey];
+          } else {
+            shifts[dateKey] = 'work';
+          }
+
+          localStorage.setItem('calendar-shifts', JSON.stringify(shifts));
+          renderCalendar(year, month);
+        });
+
+        grid.appendChild(dayEl);
+      }
+
+      // Считаем сумму и выводим на экран ПОСЛЕ цикла
+      const totalEarnings = monthShiftsCount * SHIFT_PAY;
+      document.getElementById('shifts-count').textContent = monthShiftsCount;
+      document.getElementById('earnings-sum').textContent = 
+        Math.round(totalEarnings).toLocaleString('ru-RU') + ' ₽';
+    }
+
+    // --- 4. ВОПРОС ДНЯ ---
+    const questionText = document.getElementById('question-text');
+    const answerText = document.getElementById('answer-text');
+    const showBtn = document.getElementById('show-answer-btn');
+
+    function showQuestionOfDay(year, month, day) {
+      const index = (year + month + day) % questions.length;
+      const q = questions[index];
+
+      questionText.textContent = q.q;
+      answerText.textContent = q.a;
+      answerText.style.display = 'none';
+      showBtn.style.display = 'inline-block';
+    }
+
+    showBtn.addEventListener('click', function() {
+      answerText.style.display = 'block';
+      showBtn.style.display = 'none';
+    });
+
+    // --- 5. ЛИСТАНИЕ МЕСЯЦЕВ ---
+    prevBtn.addEventListener('click', function() {
+      currentMonth--;
+      if (currentMonth < 0) { currentMonth = 11; currentYear--; }
+      renderCalendar(currentYear, currentMonth);
+    });
+
+    nextBtn.addEventListener('click', function() {
+      currentMonth++;
+      if (currentMonth > 11) { currentMonth = 0; currentYear++; }
+      renderCalendar(currentYear, currentMonth);
+    });
+
+    // --- 6. ЗАПУСК ---
+    renderCalendar(currentYear, currentMonth);
+    showQuestionOfDay(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate());
+
+    // --- 7. РЕГИСТРАЦИЯ SERVICE WORKER (ДЛЯ PWA) ---
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js')
+          .then(reg => console.log('SW зарегистрирован:', reg))
+          .catch(err => console.error('Ошибка SW:', err));
+      });
+    }
+        // Регистрация Service Worker для PWA
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js')
+          .then(reg => console.log('SW зарегистрирован:', reg))
+          .catch(err => console.error('Ошибка SW:', err));
+      });
+    }
+    </script>
+    </body>
+</html>
